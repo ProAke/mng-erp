@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "mng-erp": {
+      "type": "streamable-http",
+      "url": "https://mng.uarea.in/mcp",
+      "headers": {
+        "Authorization": "Bearer <ใส่ Token mng_s01_... จาก POST https://mng.uarea.in/api/hermes/login ของบัญชีคุณ>"
+      }
+    }
+  }
+}
