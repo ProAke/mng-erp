@@ -10,6 +10,7 @@ const auth = require('./auth');
 const hermes = require('./hermes');
 const oauth = require('./oauth').createOAuth();
 const api = require('./routes');
+const mcp = require('./mcp');
 
 const app = express();
 // คำสั่งและคีย์ของแมนนี่มีขนาดเล็กกว่ารูปโปรไฟล์/ไฟล์ที่ API อื่นรองรับมาก
@@ -80,6 +81,16 @@ app.get('/api/hermes/flow-integrations.md', hermes.serveMarkdownDoc('docs/FLOW-I
 app.get('/api/hermes/text-speed-manny.md', hermes.serveMarkdownDoc('docs/TEXT-SPEED-MANNY.md'));
 app.get('/api/hermes/skill.md', hermes.serveMarkdownDoc('skills/mng-erp/SKILL.md'));
 app.get('/api/hermes/client.py', hermes.serveMarkdownDoc('skills/mng-erp/scripts/mng_erp_client.py', 'text/x-python; charset=utf-8'));
+app.get('/api/hermes/mcp.md', hermes.serveMarkdownDoc('docs/MCP-ARENA.md'));
+
+/* ข้อมูลสาธารณะของ MCP server (ไม่ต้อง login) สำหรับ Arena.ai / MCP client ตรวจสอบก่อนเชื่อม */
+app.get('/mcp/info', (_req, res) => {
+  res.json({ ok: true, name: mcp.SERVER_INFO.name, title: mcp.SERVER_INFO.title, version: mcp.SERVER_INFO.version,
+    transport: 'streamable-http', endpoint: 'https://mng.uarea.in/mcp', alternateEndpoint: 'https://mng.uarea.in/api/mcp',
+    auth: { type: 'bearer', loginEndpoint: 'POST https://mng.uarea.in/api/hermes/login', header: 'Authorization: Bearer <token จากบัญชีผู้ใช้ MNG ของตัวเอง>',
+      detail: 'login ด้วย email/password ของผู้ใช้เอง จะได้รับ Token pool 20 ตัว (วนใช้งานได้) — ห้ามใช้ Token ของผู้อื่น' },
+    tools: mcp.TOOLS.map(t => t.name), manual: 'https://mng.uarea.in/api/hermes/mcp.md' });
+});
 
 app.post('/api/hermes/login', async (req, res) => {
   if (cfg.demoOnly) return res.status(503).json({ error: 'โหมดสาธิต (ยังไม่ได้ตั้งค่าฐานข้อมูล MariaDB)' });
@@ -115,6 +126,16 @@ app.post('/api/auth/logout', async (req, res) => {
 app.use('/api/oauth', async (_req, _res, next) => { await waitDbReady(); next(); }, oauth.publicRouter);
 app.use('/api/users/me/connections', async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, oauth.connectionRouter);
 app.use('/api/hermes', async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, hermes.router);
+/* MCP (Model Context Protocol) — Arena.ai เชื่อมด้วย Bearer token ของบัญชีผู้ใช้ตัวเอง; อยู่หลัง auth.middleware เสมอ */
+const mcpCors = (req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Token, Mcp-Protocol-Version, Mcp-Session-Id');
+  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Protocol-Version, X-Token-Slot, X-Next-Recommended-Slot');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+};
+app.use(['/mcp', '/api/mcp'], mcpCors, async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, mcp.router);
 app.use('/api/users', async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, require('./users'));
 app.use('/api/manny', async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, require('./manny').createManny().router);
 app.use('/api', async (_req, _res, next) => { await waitDbReady(); next(); }, auth.middleware, api);

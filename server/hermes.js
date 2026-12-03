@@ -516,6 +516,8 @@ router.get('/endpoints', (_req, res) => {
       { method: 'POST',   path: '/api/checkins/clock',           desc: 'ลงเวลาเข้างานรายวัน' },
       { method: 'POST',   path: '/api/bookings',                 desc: 'จองห้องประชุม สตูดิโอ หรืออุปกรณ์ (กันคิวชน)' },
       { method: 'GET',    path: '/api/db/audit',                 desc: 'ตรวจสอบสถานะและจำนวนแถวของตาราง MariaDB ทั้งหมด' },
+      { method: 'POST',   path: '/mcp',                          desc: 'MCP Server (Streamable HTTP) สำหรับ Arena.ai — ใช้ Bearer token ของบัญชีตัวเอง ดูคู่มือ /api/hermes/mcp.md' },
+      { method: 'GET',    path: '/mcp/info',                     desc: 'ข้อมูลสาธารณะของ MCP Server (endpoint, auth, tools) ไม่ต้อง login' },
     ],
   });
 });
