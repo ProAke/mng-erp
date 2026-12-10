@@ -1,0 +1,18 @@
+/* MNG ERP — HTML Editor สำหรับช่องรายละเอียดทุกส่วน */
+.html-editor{border:1px solid var(--line,#e3e6f0);border-radius:12px;background:#fff;overflow:hidden}
+.html-editor:focus-within{border-color:var(--brand,#6c5ce7);box-shadow:0 0 0 3px rgba(108,92,231,.15)}
+.he-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 8px;background:#f6f6fb;border-bottom:1px solid var(--line,#e3e6f0)}
+.he-btn{border:0;background:transparent;border-radius:8px;padding:5px 8px;font-size:12.5px;color:var(--ink-2,#555);cursor:pointer;line-height:1}
+.he-btn:hover{background:#e9e7fb;color:var(--ink,#222)}
+.he-btn.on{background:#6c5ce7;color:#fff}
+.he-sep{width:1px;height:18px;background:#d9d7ea;margin:0 4px}
+.he-src{margin-left:auto;font-family:ui-monospace,monospace}
+.he-area{min-height:96px;max-height:320px;overflow:auto;padding:10px 12px;font-size:14px;line-height:1.7;color:var(--ink,#222);outline:none}
+.he-area:empty::before{content:attr(data-placeholder);color:#9a97ad;pointer-events:none}
+.he-area h1,.he-area h2{font-size:18px;margin:.4em 0 .3em}.he-area h3,.he-area h4{font-size:15px;margin:.4em 0 .3em}
+.he-area p{margin:.35em 0}.he-area ul,.he-area ol{margin:.3em 0 .3em 1.2em}.he-area blockquote{border-left:3px solid #6c5ce7;margin:.4em 0;padding:.2em .8em;color:#555;background:#f6f6fb}
+.he-area a{color:#3b6fe0;text-decoration:underline}
+.he-source-area{width:100%;min-height:120px;border:0;padding:10px 12px;font-family:ui-monospace,monospace;font-size:12.5px;resize:vertical;outline:none;background:#fbfbfe}
+.html-render h1,.html-render h2{font-size:16px;margin:.4em 0 .3em}.html-render h3,.html-render h4{font-size:14px;margin:.4em 0 .3em}
+.html-render p{margin:.35em 0}.html-render ul,.html-render ol{margin:.3em 0 .3em 1.2em}.html-render blockquote{border-left:3px solid #6c5ce7;margin:.4em 0;padding:.2em .8em;background:#f6f6fb}
+.html-render a{color:#3b6fe0;text-decoration:underline}

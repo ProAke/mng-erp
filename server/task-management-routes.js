@@ -37,6 +37,9 @@ const progressOf = r => {
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
 };
 const stamp = value => value ? String(value).slice(0, 19) : '';
+/* รายละเอียดมาจาก HTML Editor: ตรวจความยาวจากข้อความจริง ไม่นับแท็ก HTML */
+const plainLen = value => String(value || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, 'x').trim().length;
+const storedOk = (value, plainMax, storedMax) => plainLen(value) >= 1 && plainLen(value) <= plainMax && String(value).length <= storedMax;
 const shapeEvent = r => ({ id:'tie' + r.id, type:r.event_type, note:r.note,
   actor:r.actor_name, at:stamp(r.created_at) });
 const shapeIssue = (r, events = []) => ({ id:'ti' + r.id, taskId:'t' + r.task_id,
@@ -172,7 +175,7 @@ router.put('/projects/:id/parent', requireRole(LEADS), async (req, res) => {
 router.post('/issues', requireRole(WRITERS), async (req, res) => {
   const task = idNumber(req.body?.taskId, 't');
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
-  if (!task || !description || description.length > 1000) return res.status(400).json({ error:'กรุณาระบุงานและปัญหาไม่เกิน 1,000 ตัวอักษร' });
+  if (!task || !storedOk(description, 1000, 6000)) return res.status(400).json({ error:'กรุณาระบุงานและปัญหาไม่เกิน 1,000 ตัวอักษร' });
   try {
     const user = actor(req);
     const id = await transaction(async conn => {
@@ -192,7 +195,7 @@ router.post('/issues', requireRole(WRITERS), async (req, res) => {
 router.post('/tasks/:id/legacy-blocker/resolve', requireRole(WRITERS), async (req, res) => {
   const task = idNumber(req.params.id, 't');
   const note = typeof req.body?.note === 'string' ? req.body.note.trim() : '';
-  if (!task || !note || note.length > 2000) return res.status(400).json({ error:'กรุณาระบุวิธีแก้ไม่เกิน 2,000 ตัวอักษร' });
+  if (!task || !storedOk(note, 2000, 8000)) return res.status(400).json({ error:'กรุณาระบุวิธีแก้ไม่เกิน 2,000 ตัวอักษร' });
   try {
     const user = actor(req);
     const id = await transaction(async conn => {
@@ -222,7 +225,7 @@ router.post('/issues/:id/updates', requireRole(WRITERS), async (req, res) => {
   const { revision, action } = req.body || {};
   const note = typeof req.body?.note === 'string' ? req.body.note.trim() : '';
   if (!id || !Number.isSafeInteger(revision) || revision < 1 ||
-      !['progress','resolve','reopen'].includes(action) || !note || note.length > 2000) {
+      !['progress','resolve','reopen'].includes(action) || !storedOk(note, 2000, 8000)) {
     return res.status(400).json({ error:'กรุณาระบุรุ่น สถานะ และผลการติดตามไม่เกิน 2,000 ตัวอักษร' });
   }
   try {

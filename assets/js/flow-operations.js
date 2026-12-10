@@ -125,7 +125,7 @@ function openFlowActionNew(project, flow) {
       <div class="f-group"><label for="fanKind">ประเภท *</label><select id="fanKind">${Object.entries(FLOW_ACTION_KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
       <div class="f-group"><label for="fanDestination">ปลายทาง / ช่องทาง</label><input id="fanDestination" maxlength="200" placeholder="เช่น LINE OA / รหัสผู้รับ"></div>
       <div class="f-group full"><label for="fanTitle">ชื่อรายการ *</label><input id="fanTitle" maxlength="200" value="${esc(nodes[0].title)}"></div>
-      <div class="f-group full"><label for="fanContent">เนื้อหาร่าง</label><textarea id="fanContent" rows="6" maxlength="12000" placeholder="เขียนเองหรือบันทึกร่างแล้วใช้ AI ช่วยร่าง"></textarea></div>
+      <div class="f-group full"><label for="fanContent">เนื้อหาร่าง</label><textarea id="fanContent" data-html-editor rows="6" maxlength="12000" placeholder="เขียนเองหรือบันทึกร่างแล้วใช้ AI ช่วยร่าง"></textarea></div>
       <div class="pf-inline-note full">ข้อมูลรายการและปลายทางเห็นได้โดย Admin/Manager ใน workspace อย่าใส่รหัสผ่านหรือ API key</div>
     </div></div><div class="modal-foot"><button class="btn btn-ghost" id="fanCancel">ยกเลิก</button><button class="btn btn-primary" id="fanSave">บันทึกร่าง</button></div>`, {wide:true});
   let previousTitle = nodes[0].title;
@@ -166,7 +166,7 @@ async function openFlowActionDetail(projectId, actionId) {
       <div class="form-grid"><div class="f-group"><label for="fadKind">ประเภท</label><select id="fadKind" ${disabled}>${Object.entries(FLOW_ACTION_KINDS).map(([k,v])=>`<option value="${k}" ${a.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>
         <div class="f-group"><label for="fadDestination">ปลายทาง / ช่องทาง</label><input id="fadDestination" maxlength="200" value="${esc(a.destination)}" ${disabled}></div>
         <div class="f-group full"><label for="fadTitle">ชื่อรายการ</label><input id="fadTitle" maxlength="200" value="${esc(a.title)}" ${disabled}></div>
-        <div class="f-group full"><label for="fadContent">เนื้อหา</label><textarea id="fadContent" rows="7" maxlength="12000" ${disabled}>${esc(a.content)}</textarea></div></div>
+        <div class="f-group full"><label for="fadContent">เนื้อหา</label><textarea id="fadContent" data-html-editor rows="7" maxlength="12000" ${disabled}>${esc(a.content)}</textarea></div></div>
       <div class="fo-help">${a.approvedBy ? `อนุมัติโดย ${esc(a.approvedBy)} · ${esc(a.approvedAt)}<br>` : ''}
         ${a.attempts ? 'รายการนี้เคยส่งแล้ว เนื้อหาถูกล็อกเพื่อป้องกันส่ง event เดิมด้วยข้อมูลต่างกัน<br>' : ''}
         ${a.lastError ? 'รหัสผลล่าสุด: '+esc(a.lastError)+'<br>' : ''}
@@ -211,7 +211,7 @@ function openFlowActionGenerate(projectId, action, call) {
   const config = Store.ui.flowIntegrationStatus || {};
   openModal(`${modalHead('ให้ AI ช่วยร่าง', 'ผลลัพธ์จะบันทึกเป็นร่าง ไม่อนุมัติหรือส่งออกอัตโนมัติ')}
     <div class="modal-body"><div class="fo-help">เซิร์ฟเวอร์จะส่งชื่อโปรเจกต์ ชื่อ/รายละเอียดขั้นตอน เป้าหมาย กลุ่มเป้าหมาย สิ่งส่งมอบ ข้อจำกัด เนื้อหาร่างที่บันทึกแล้ว และคำสั่งด้านล่างไปยังผู้ให้บริการ AI ที่องค์กรตั้งค่าไว้ อาจมีค่าใช้จ่าย กรุณาตรวจข้อมูลส่วนบุคคลก่อนกด</div>
-      <div class="f-group"><label for="fagPrompt">ต้องการให้ AI ร่างอะไร *</label><textarea id="fagPrompt" rows="4" maxlength="2000" placeholder="เช่น ร่างข้อความตอบลูกค้าอย่างสุภาพ โดยไม่รับปากเกินข้อมูลที่มี"></textarea></div>
+      <div class="f-group"><label for="fagPrompt">ต้องการให้ AI ร่างอะไร *</label><textarea id="fagPrompt" data-html-editor rows="4" maxlength="2000" placeholder="เช่น ร่างข้อความตอบลูกค้าอย่างสุภาพ โดยไม่รับปากเกินข้อมูลที่มี"></textarea></div>
       <label class="fo-check"><input type="checkbox" id="fagConsent"> ยืนยันว่ามีสิทธิ์ส่งข้อมูลดังกล่าวให้ผู้ให้บริการ AI</label>
       ${!config.aiReady?'<p class="fo-error">ยังไม่ได้ตั้งค่า AI บนเซิร์ฟเวอร์</p>':''}</div>
     <div class="modal-foot"><button class="btn btn-ghost" id="fagCancel">ย้อนกลับ</button><button class="btn btn-primary" id="fagRun" ${!config.aiReady?'disabled':''}>เรียก AI เพื่อร่าง</button></div>`, {wide:true});
@@ -228,7 +228,7 @@ function openFlowActionReconcile(action, call) {
   openModal(`${modalHead('บันทึกผลตรวจสอบ', generation?'คืนร่างหลังตรวจสอบการเรียก AI ที่ค้าง':'ตรวจสอบกับระบบปลายทางก่อนเลือกผล')}
     <div class="modal-body"><div class="fo-help">${generation?'การเรียก AI อาจมีค่าใช้จ่ายแม้ไม่เห็นผลลัพธ์ ตรวจสอบกับผู้ให้บริการก่อนลองใหม่':'การส่งอาจเกิดขึ้นแล้วแม้ไม่ได้รับคำตอบ ห้ามเดาผล หากยืนยันว่าไม่รับ รายการจะกลับเป็นร่างที่แก้เนื้อหาไม่ได้และต้องอนุมัติใหม่ โดยใช้ event ID เดิม'}</div>
       ${generation ? '' : '<div class="f-group"><label for="farResolution">ผลตรวจสอบ *</label><select id="farResolution"><option value="">เลือกผลที่ตรวจสอบแล้ว</option><option value="accepted">ปลายทางรับ event แล้ว</option><option value="not_accepted">ยืนยันแน่นอนว่าปลายทางไม่รับ event</option></select></div>'}
-      <div class="f-group"><label for="farNote">หลักฐาน / วิธีตรวจสอบ * (10–500 ตัวอักษร)</label><textarea id="farNote" rows="3" maxlength="500"></textarea></div>
+      <div class="f-group"><label for="farNote">หลักฐาน / วิธีตรวจสอบ * (10–500 ตัวอักษร)</label><textarea id="farNote" data-html-editor rows="3" maxlength="500"></textarea></div>
     </div><div class="modal-foot"><button class="btn btn-ghost" id="farCancel">ยกเลิก</button><button class="btn btn-primary" id="farSave">ยืนยันผลตรวจสอบ</button></div>`, {wide:true});
   $('#farCancel').onclick = closeModal;
   $('#farSave').onclick = async () => {

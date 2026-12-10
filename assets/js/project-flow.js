@@ -74,7 +74,7 @@ function openProjectWizard(project) {
   const steps = ['ข้อมูล & เป้าหมาย', 'เส้นทางลูกค้า', 'ทีม & AI', 'ตรวจสอบแผน'];
   const field = (label, id, value, placeholder, rows=2, hint='') => `
     <div class="f-group full"><label for="${id}">${label}</label>
-      <textarea id="${id}" rows="${rows}" maxlength="2000" placeholder="${esc(placeholder)}">${esc(value || '')}</textarea>
+      <textarea id="${id}" data-html-editor rows="${rows}" maxlength="8000" placeholder="${esc(placeholder)}">${esc(value || '')}</textarea>
       ${hint ? `<small class="pf-field-hint">${hint}</small>` : ''}</div>`;
   const optionPeople = (selected, blank='ยังไม่กำหนด') => `<option value="">${blank}</option>` +
     Store.data.team.map(u => `<option value="${esc(u.id)}" ${u.id===selected?'selected':''}>${esc(u.name)}${u.role?' · '+esc(u.role):''}</option>`).join('');
@@ -432,7 +432,7 @@ function flowDiagram(flow) {
     const ai = n.aiAgentId ? flowAgentName(n.aiAgentId) : '';
     return `<button type="button" class="pf-node ${zoneFilter && zoneFilter!==n.zone?'dimmed':''}" data-pf-node="${esc(n.id)}" style="left:${p.x}px;top:${p.y}px;height:${cardHeight}px" aria-label="รายละเอียดขั้นตอน ${esc(n.title)}">
       <div class="pf-node-top"><span class="pf-node-ico">${esc(n.icon || '📌')}</span><span class="pf-actor-badge pf-actor-${actor[1]}">${actor[0]}</span></div>
-      <div class="pf-node-title">${esc(n.title)}</div><div class="pf-node-desc">${esc(n.desc || 'คลิกเพื่อเพิ่มรายละเอียดและผู้รับผิดชอบ')}</div>
+      <div class="pf-node-title">${esc(n.title)}</div><div class="pf-node-desc">${esc(n.desc ? (globalThis.HtmlEditor?.plainText(n.desc) || n.desc) : 'คลิกเพื่อเพิ่มรายละเอียดและผู้รับผิดชอบ')}</div>
       <div class="pf-node-foot"><span class="pf-human-chip">${ai?'🤖 '+esc(ai):'👤 '+esc(person)}</span>${n.taskId?`<span class="pf-task-chip">${esc(n.taskCode || 'งาน')} · ${esc(task ? (STATUS_META[task.status]?.label || task.status) : 'ไม่พบงาน')}</span>`:'<span class="pf-node-planned">แผนงาน</span>'}</div></button>`;
   }).join('');
   return `<div class="pf-zone-strip">${ProjectPlan.ZONES.map((z,i)=>`<button type="button" class="pf-zone-banner ${zoneFilter===z.id?'active':''}" data-pf-zone="${z.id}" style="--z-color:${z.color}">
@@ -539,7 +539,7 @@ function openFlowNodeEditor(projectId, nodeId) {
       <div class="f-group"><label for="fnZone">โซน</label><select id="fnZone" ${disabled}>${ProjectPlan.ZONES.map((z,i)=>`<option value="${z.id}" ${z.id===node.zone?'selected':''}>${i+1} · ${esc(z.title)}</option>`).join('')}</select></div>
       <div class="f-group"><label for="fnActor">ประเภทขั้นตอน</label><select id="fnActor" ${disabled}>${Object.entries(FLOW_ACTORS).map(([key,val])=>`<option value="${key}" ${key===node.actorType?'selected':''}>${val[0]}</option>`).join('')}</select></div>
       <div class="f-group"><label for="fnIcon">สัญลักษณ์</label><input id="fnIcon" maxlength="16" value="${esc(node.icon || '📌')}" ${disabled}></div>
-      <div class="f-group full"><label for="fnDesc">รายละเอียด / สิ่งที่ต้องทำ</label><textarea id="fnDesc" rows="3" maxlength="4000" ${disabled}>${esc(node.desc || '')}</textarea></div>
+      <div class="f-group full"><label for="fnDesc">รายละเอียด / สิ่งที่ต้องทำ</label><textarea id="fnDesc" data-html-editor rows="3" maxlength="12000" ${disabled}>${esc(node.desc || '')}</textarea></div>
       <div class="f-group"><label for="fnAssignee">ผู้รับผิดชอบ (คน)</label><select id="fnAssignee" ${disabled}>${options(Store.data.team, node.assigneeId, 'ยังไม่กำหนด')}</select></div>
       <div class="f-group"><label for="fnAgent">AI Agent ที่วางแผนใช้</label><select id="fnAgent" ${disabled}>${options(Store.data.aiAgents || [], node.aiAgentId, 'ไม่เลือก AI Agent')}</select></div>
       <div class="f-group"><label for="fnModel">โมเดลที่วางแผนใช้</label><input id="fnModel" list="fnModels" maxlength="120" value="${esc(node.model || '')}" placeholder="เลือกหรือระบุชื่อโมเดล" ${disabled}><datalist id="fnModels">${[...new Set((Store.data.aiAgents || []).map(a=>a.model).filter(Boolean))].map(m=>`<option value="${esc(m)}"></option>`).join('')}</datalist></div>
@@ -736,6 +736,8 @@ GET /api/projects/:id/flow ใช้อ่านผัง และ PUT ใช�
 ];
 
 function guideMarkdown(text) {
+  // เนื้อหาที่มาจาก HTML Editor แสดงแบบ sanitize; เนื้อหาเดิมแบบ Markdown/ข้อความธรรมดายังแสดงแบบเดิม
+  if (globalThis.HtmlEditor?.hasTags(text)) return HtmlEditor.sanitize(text);
   // แสดง Markdown แบบจำกัดและ escape HTML เสมอ เพื่อไม่ให้เนื้อหาคู่มือรันสคริปต์
   const lines = String(text || '').replace(/\r/g,'').split('\n');
   let html = '', list = '';
@@ -814,7 +816,7 @@ function openGuideEditor(guide) {
       <div class="f-group"><label for="dgCategory">หมวดหมู่</label><select id="dgCategory">${categories.map(c=>`<option ${c===guide.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="f-group full"><label for="dgSummary">คำอธิบายสั้น</label><input id="dgSummary" maxlength="400" value="${esc(guide.summary || '')}" placeholder="คู่มือนี้ช่วยเรื่องอะไร"></div>
       <div class="f-group full"><label for="dgProject">เชื่อมกับโปรเจกต์ (ถ้ามี)</label><select id="dgProject"><option value="">คู่มือส่วนกลาง</option>${Store.data.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===guide.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
-      <div class="f-group full"><label for="dgBody">เนื้อหา *</label><textarea id="dgBody" rows="12" maxlength="50000" placeholder="# หัวข้อ\n## ขั้นตอน\n- รายละเอียดแต่ละขั้นตอน">${esc(guide.body || '')}</textarea><small class="pf-field-hint">รองรับหัวข้อ #, ##, รายการ - และลำดับเลข ข้อความ HTML จะไม่ถูกรัน</small></div>
+      <div class="f-group full"><label for="dgBody">เนื้อหา *</label><textarea id="dgBody" data-html-editor rows="12" maxlength="50000" placeholder="# หัวข้อ\n## ขั้นตอน\n- รายละเอียดแต่ละขั้นตอน">${esc(guide.body || '')}</textarea><small class="pf-field-hint">จัดรูปแบบด้วยแถบเครื่องมือ (หัวข้อ ตัวหนา รายการ ลิงก์) หรือสลับโหมด </> HTML — ระบบกรองโค้ดอันตรายออกอัตโนมัติ</small></div>
       <div class="pf-inline-note full">อย่าใส่รหัสผ่าน Token API Key หรือข้อมูลลูกค้าที่ไม่จำเป็นในคู่มือ</div>
     </div></div><div class="modal-foot"><button class="btn btn-ghost" id="dgCancel">ยกเลิก</button><button class="btn btn-primary" id="dgSave">บันทึกคู่มือ</button></div>`, { wide:true });
   $('#dgCancel').onclick = closeModal;
