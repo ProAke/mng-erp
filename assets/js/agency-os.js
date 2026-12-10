@@ -517,7 +517,7 @@ function openAiDispatchModal(preAgentId = '', preTaskId = '') {
           </div>
           <div class="f-group full">
             <label>บริบทเพิ่มเติม (ไม่บังคับ)</label>
-            <textarea name="detail" placeholder="รายละเอียดเพิ่มเติม กลุ่มเป้าหมาย หรือข้อจำกัดทางเทคนิค…"></textarea>
+            <textarea name="detail" data-html-editor placeholder="รายละเอียดเพิ่มเติม กลุ่มเป้าหมาย หรือข้อจำกัดทางเทคนิค…"></textarea>
           </div>
         </div>
       </div>
@@ -1460,7 +1460,7 @@ function editChatMessage(msgId) {
       <div class="modal-body">
         <div class="f-group">
           <label>ข้อความ</label>
-          <textarea name="body" rows="3" required>${esc(m.body || '')}</textarea>
+          <textarea name="body" data-html-editor rows="3" required>${esc(m.body || '')}</textarea>
         </div>
       </div>
       <div class="modal-foot">
@@ -1966,7 +1966,7 @@ function openLeaveForm() {
           <div class="f-group"><label>ตั้งแต่วันที่ *</label><input type="date" name="startDate" value="${td}" required/></div>
           <div class="f-group"><label>ถึงวันที่ *</label><input type="date" name="endDate" value="${td}" required/></div>
           <div class="f-group full"><label>จำนวนวัน *</label><input type="number" name="days" value="1" min="0.5" step="0.5" required/></div>
-          <div class="f-group full"><label>เหตุผลประกอบ</label><textarea name="reason" placeholder="ระบุรายละเอียดงานที่ฝากทีมดูแลต่อ หรือเหตุผลการลา…"></textarea></div>
+          <div class="f-group full"><label>เหตุผลประกอบ</label><textarea name="reason" data-html-editor placeholder="ระบุรายละเอียดงานที่ฝากทีมดูแลต่อ หรือเหตุผลการลา…"></textarea></div>
         </div>
       </div>
       <div class="modal-foot">

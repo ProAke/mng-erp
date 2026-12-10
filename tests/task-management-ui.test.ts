@@ -35,7 +35,7 @@ describe('Task Management UI — project line, team and issue history', () => {
     win.fetch=async()=>({ok:true,status:200,json:async()=>({ok:true,auth:false,work:false,demo:true})})
     win.scrollTo=()=>{}; win.HTMLElement.prototype.scrollIntoView=()=>{}
     ctx=dom.getInternalVMContext()
-    for (const rel of ['assets/js/bangkok-time.js','assets/js/data.js','assets/js/ui.js','assets/js/views.js','assets/js/agency-os.js','assets/js/project-plan.js','assets/js/project-flow.js','assets/js/flow-operations.js','assets/js/office.js','assets/js/profile.js','assets/js/text-speed.js','assets/js/task-management-model.js','assets/js/task-management.js','assets/js/app.js']) {
+    for (const rel of ['assets/js/bangkok-time.js','assets/js/data.js','assets/js/ui.js','assets/js/views.js','assets/js/agency-os.js','assets/js/project-plan.js','assets/js/project-flow.js','assets/js/flow-operations.js','assets/js/office.js','assets/js/profile.js','assets/js/text-speed.js','assets/js/html-editor.js','assets/js/task-management-model.js','assets/js/task-management.js','assets/js/app.js']) {
       vm.runInContext(fs.readFileSync(path.join(root,rel),'utf8'),ctx,{filename:rel})
     }
     await tick()

@@ -80,7 +80,7 @@ function renderProfile() {
         <form id="profileDetailsForm"><div class="profile-form-grid">
           <div class="f-group"><label for="profileFirst">ชื่อจริง</label><input id="profileFirst" maxlength="80" autocomplete="given-name" value="${esc(p.firstName)}" placeholder="ชื่อ"></div>
           <div class="f-group"><label for="profileLast">นามสกุล</label><input id="profileLast" maxlength="80" autocomplete="family-name" value="${esc(p.lastName)}" placeholder="นามสกุล"></div>
-          <div class="f-group profile-wide"><label for="profileBio">ประวัติ / เกี่ยวกับฉัน</label><textarea id="profileBio" maxlength="4000" rows="5" placeholder="เล่าเกี่ยวกับประสบการณ์ ความสนใจ หรือสิ่งที่คุณทำ…">${esc(p.biography)}</textarea></div>
+          <div class="f-group profile-wide"><label for="profileBio">ประวัติ / เกี่ยวกับฉัน</label><textarea id="profileBio" data-html-editor maxlength="12000" rows="5" placeholder="เล่าเกี่ยวกับประสบการณ์ ความสนใจ หรือสิ่งที่คุณทำ…">${esc(p.biography)}</textarea></div>
           <div class="f-group profile-wide"><label for="profileSkills">ความสามารถด้านต่าง ๆ</label><textarea id="profileSkills" rows="2" placeholder="เช่น Design, การสื่อสาร, Project Management">${esc(skills.join(', '))}</textarea><small class="profile-hint">คั่นแต่ละความสามารถด้วยจุลภาคหรือขึ้นบรรทัดใหม่ · สูงสุด 20 รายการ</small></div>
         </div><div class="profile-form-foot"><p>ข้อมูลส่วนนี้มองเห็นได้เฉพาะคุณ</p><button class="btn btn-primary" type="submit">บันทึกโปรไฟล์</button></div></form>
       </section>

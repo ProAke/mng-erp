@@ -828,7 +828,7 @@ function openTaskModal(id){
       </div>
       <div class="td-sec"><h4>ความคืบหน้า — ${t.progress}%</h4>
         <div class="progress" style="height:9px"><div style="width:${t.progress}%;background:${STATUS_META[t.status].color}"></div></div></div>
-      ${t.desc?`<div class="td-sec"><h4>รายละเอียด</h4><p style="font-size:13px;color:var(--ink-2);line-height:1.7">${esc(t.desc)}</p></div>`:''}
+      ${t.desc?`<div class="td-sec"><h4>รายละเอียด</h4><div class="html-render" style="font-size:13px;color:var(--ink-2);line-height:1.7">${HtmlEditor.render(t.desc||'')}</div></div>`:''}
       ${t.subtasks.length?`<div class="td-sec"><h4>งานย่อย (${t.subtasks.filter(s=>s.d).length}/${t.subtasks.length})</h4>
         <div class="sub-list">${t.subtasks.map((s,i)=>`
           <div class="sub-item ${s.d?'done':''}"><input type="checkbox" data-sub="${i}" ${s.d?'checked':''}><label>${esc(s.t)}</label></div>`).join('')}
@@ -897,7 +897,7 @@ function openTaskForm(id, presetStatus){
       <div class="f-group"><label>ชั่วโมงประเมิน</label><input type="number" id="fEst" min="0" value="${t.est}"></div>
       <div class="f-group"><label>ชั่วโมงใช้จริง</label><input type="number" id="fSpent" min="0" step="0.5" value="${t.spent||0}"></div>
       <div class="f-group full"><label>แท็ก (คั่นด้วยจุลภาค)</label><input id="fTags" value="${esc(t.tags.join(', '))}" placeholder="Frontend, API"></div>
-      <div class="f-group full"><label>รายละเอียด</label><textarea id="fDesc" placeholder="อธิบายขอบเขตงาน…">${esc(t.desc)}</textarea></div>
+      <div class="f-group full"><label>รายละเอียด</label><textarea id="fDesc" data-html-editor placeholder="อธิบายขอบเขตงาน…">${esc(t.desc)}</textarea></div>
     </div></div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
@@ -963,7 +963,7 @@ function openEventModal(id){
         <div class="m"><small>โปรเจกต์</small><b>${p?`<span class="badge" style="background:${p.color}1c;color:${p.color}">${p.short}</span>`:'—'}</b></div>
         <div class="m"><small>หมวด</small><b><span class="badge" style="background:${cat.color}1c;color:${cat.color}">${cat.label}</span></b></div>
       </div>
-      ${e.desc?`<div class="td-sec"><h4>รายละเอียด</h4><p style="font-size:13px;color:var(--ink-2);line-height:1.7">${esc(e.desc)}</p></div>`:''}
+      ${e.desc?`<div class="td-sec"><h4>รายละเอียด</h4><div class="html-render" style="font-size:13px;color:var(--ink-2);line-height:1.7">${HtmlEditor.render(e.desc)}</div></div>`:''}
       ${e.task?`<div class="td-sec"><button class="btn btn-ghost btn-sm" data-act="open-task" data-id="${e.task}">${IC.task} เปิดงานที่เกี่ยวข้อง</button></div>`:''}
     </div>
     <div class="modal-foot">
@@ -1005,7 +1005,7 @@ function openEventForm(id, presetDate){
       <div class="f-group"><label>โปรเจกต์ (ถ้ามี)</label><select id="eProj"><option value="">— ไม่ระบุ —</option>${Store.data.projects.map(p=>`<option value="${p.id}" ${p.id===e.project?'selected':''}>${esc(p.short)}</option>`).join('')}</select></div>
       <div class="f-group full"><label>ผู้เข้าร่วม</label><div class="chips" id="eMembers">
         ${Store.data.team.map(u=>`<span class="chip ${(e.members||[]).includes(u.id)?'on':''}" data-m="${u.id}">${avatar(u)} ${esc(u.name)}</span>`).join('')}</div></div>
-      <div class="f-group full"><label>รายละเอียด</label><textarea id="eDesc" placeholder="วาระ / หมายเหตุ…">${esc(e.desc||'')}</textarea></div>
+      <div class="f-group full"><label>รายละเอียด</label><textarea id="eDesc" data-html-editor placeholder="วาระ / หมายเหตุ…">${esc(e.desc||'')}</textarea></div>
     </div></div>
     <div class="modal-foot">
       <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
@@ -1069,7 +1069,7 @@ function openProjectModal(pid){
         <div class="m"><small>ใช้ไป</small><b style="color:${p.budget&&p.spent/p.budget>.9?'var(--red)':'inherit'}">${p.budget?money(p.spent)+' ('+Math.round(p.spent/p.budget*100)+'%)':'—'}</b></div>
         <div class="m"><small>ส่งมอบ</small><b>${fmtD(p.end)} (${relDay(p.end)})</b></div>
       </div>
-      ${p.desc?`<div class="td-sec"><h4>ขอบเขตงาน</h4><p style="font-size:13px;color:var(--ink-2);line-height:1.7">${esc(p.desc)}</p></div>`:''}
+      ${p.desc?`<div class="td-sec"><h4>ขอบเขตงาน</h4><div class="html-render" style="font-size:13px;color:var(--ink-2);line-height:1.7">${HtmlEditor.render(p.desc)}</div></div>`:''}
       <div class="td-sec"><h4>งานคงค้างในโปรเจกต์ (${openT.length})</h4>
         ${openT.slice(0,6).map(t=>`<div class="trow" style="padding-left:4px" data-act="open-task" data-id="${t.id}">
           <div class="tr-ico" style="background:${STATUS_META[t.status].color};border-radius:10px;font-size:9.5px">${STATUS_META[t.status].label.slice(0,2)}</div>
@@ -1106,7 +1106,7 @@ function openProjectForm(p){
       <div class="f-group"><label>ส่งมอบ</label><input type="date" id="pEnd" value="${isEdit ? (p.end||dateAfterDays(30)) : dateAfterDays(30)}"></div>
       ${isEdit ? `<div class="f-group"><label>สถานะ</label><select id="pStatus">
         ${Object.entries(STATUS_META).map(([k,v])=>`<option value="${k}" ${p.status===k?'selected':''}>${v.label}</option>`).join('')}</select></div>
-      <div class="f-group full"><label>รายละเอียด/ขอบเขตงาน</label><textarea id="pDesc" rows="2">${esc(p.desc||'')}</textarea></div>` : ''}
+      <div class="f-group full"><label>รายละเอียด/ขอบเขตงาน</label><textarea id="pDesc" data-html-editor rows="2">${esc(p.desc||'')}</textarea></div>` : ''}
       <div class="f-group full"><label>สีการ์ด</label><div class="chips" id="pGrad">
         ${Object.keys(PROJ_COLORS).map((g,i)=>`<span class="chip ${(isEdit?(p.grad===g):i===0)?'on':''}" data-g="${g}"><span class="dot" style="background:${PROJ_COLORS[g]}"></span>${g}</span>`).join('')}</div></div>
     </div></div>
