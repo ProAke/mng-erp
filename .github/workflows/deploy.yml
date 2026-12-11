@@ -1,0 +1,144 @@
+# MNG ERP — ทดสอบอัตโนมัติทุก PR และ Deploy ขึ้น Production เมื่อ merge เข้า main
+# ตั้งค่าที่ต้องทำก่อนใช้ครั้งแรก: ดู docs/DEPLOY-GITHUB-ACTIONS.md
+name: CI & Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# กัน deploy ชนกัน: รันทีละครั้งและไม่ยกเลิกงานที่กำลัง deploy
+concurrency:
+  group: production-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ตรวจโค้ดและรันเทสต์
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: ติดตั้ง dependencies
+        run: npm ci --no-audit --no-fund
+      - name: ตรวจ syntax ไฟล์เซิร์ฟเวอร์หลัก
+        run: |
+          node --check server/index.js
+          node --check server/mcp.js
+          node --check server/task-management-routes.js
+          node --check server/hermes.js
+      - name: รันเทสต์
+        run: npm test
+      - name: Build ตรวจไฟล์ production
+        run: npm run build
+
+  deploy:
+    name: Deploy ไปยัง mng.uarea.in
+    needs: test
+    # deploy เฉพาะตอน push/merge เข้า main หรือกด Run workflow เองเท่านั้น (ไม่ deploy จาก PR)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://mng.uarea.in
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ตรวจว่าตั้งค่า Deploy Variables/Secrets ครบ
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=""
+          [ -z "$DEPLOY_HOST" ] && missing="$missing DEPLOY_HOST"
+          [ -z "$DEPLOY_USER" ] && missing="$missing DEPLOY_USER"
+          [ -z "$DEPLOY_PATH" ] && missing="$missing DEPLOY_PATH"
+          [ -z "$DEPLOY_SSH_KEY" ] && missing="$missing DEPLOY_SSH_KEY(secret)"
+          if [ -n "$missing" ]; then
+            echo "::error::ยังไม่ได้ตั้งค่า:$missing — ดูวิธีตั้งค่าใน docs/DEPLOY-GITHUB-ACTIONS.md"
+            exit 1
+          fi
+          echo "ตั้งค่า deploy ครบ พร้อมเชื่อมต่อไปยัง $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH"
+
+      - name: ติดตั้ง SSH key และ rsync
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq rsync
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: ส่งไฟล์ขึ้นเซิร์ฟเวอร์ (ไม่แตะ .env, uploads และ node_modules บนเซิร์ฟเวอร์)
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+        run: |
+          rsync -az --delete-delay \
+            -e "ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT:-22}" \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude 'node_modules/' \
+            --exclude 'server/node_modules/' \
+            --exclude 'web/' \
+            --exclude 'dist/' \
+            --exclude 'tests/' \
+            --exclude 'uploads/' \
+            --exclude '.env' \
+            --exclude '.env.*' \
+            --exclude 'server/.env' \
+            --exclude 'server/.env.*' \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+
+      - name: ติดตั้ง dependencies บนเซิร์ฟเวอร์และ Restart (Passenger)
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_RESTART_CMD: ${{ vars.DEPLOY_RESTART_CMD }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
+          set -e
+          cd "$DEPLOY_PATH"
+          # ติดตั้ง/อัปเดต dependencies ฝั่งเซิร์ฟเวอร์ (ใช้ lockfile ของ server โดยตรง)
+          if [ -f server/package-lock.json ]; then
+            (cd server && npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund)
+          fi
+          node --check server/index.js
+          # Restart Phusion Passenger (Plesk) — หรือใช้คำสั่งที่ตั้งใน DEPLOY_RESTART_CMD แทน
+          if [ -n "$DEPLOY_RESTART_CMD" ]; then
+            eval "$DEPLOY_RESTART_CMD"
+          else
+            mkdir -p tmp && touch tmp/restart.txt
+          fi
+          echo "deploy files + restart done"
+          EOF
+
+      - name: ตรวจสุขภาพหลัง Deploy
+        env:
+          DEPLOY_HEALTH_URL: ${{ vars.DEPLOY_HEALTH_URL }}
+        run: |
+          URL="${DEPLOY_HEALTH_URL:-https://mng.uarea.in/api/health}"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -sS -m 20 -o /tmp/health.json -w '%{http_code}' "$URL" || true)
+            echo "ครั้งที่ $i: $URL -> HTTP $code"
+            if [ "$code" = "200" ]; then cat /tmp/health.json; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Deploy ส่งไฟล์และ restart แล้ว แต่ health check ยังไม่ตอบ 200 — ตรวจเซิร์ฟเวอร์/Passenger log ต่อ"
